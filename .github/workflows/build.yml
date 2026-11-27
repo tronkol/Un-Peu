@@ -1,0 +1,27 @@
+name: Build macOS
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+      - name: Build
+        run: cmake --build build --config Release --target UNPEU_AU UNPEU_VST3 UNPEU_Standalone -- -quiet
+      - name: Package
+        run: |
+          mkdir -p out
+          cp -R "build/UNPEU_artefacts/Release/AU/UN PEU.component" out/
+          cp -R "build/UNPEU_artefacts/Release/VST3/UN PEU.vst3" out/
+          cp -R "build/UNPEU_artefacts/Release/Standalone/UN PEU.app" out/
+          codesign --force --deep -s - "out/UN PEU.component" "out/UN PEU.vst3" "out/UN PEU.app"
+          cd out && zip -qry ../UNPEU-macOS.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UNPEU-macOS
+          path: UNPEU-macOS.zip
